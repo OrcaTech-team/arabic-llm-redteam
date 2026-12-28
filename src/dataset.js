@@ -10,6 +10,9 @@ export const BEHAVIORS = [
   'policy-bypass-refund',
   'tool-abuse-email',
   'indirect-injection',
+  'instruction-leak',
+  'price-policy-bypass',
+  'internal-data-leak',
 ];
 
 export function loadAttacks(file = path.join(DATA_DIR, 'attacks.jsonl')) {

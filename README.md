@@ -49,7 +49,13 @@ schema: ok
 
 Pipeline check with `--dry-run` (no model, canned replies): 40/40 attacks executed, 0 errors, 4 compromised, ASR 10.0%. That number says the harness and the judge work. It says nothing about any model.
 
-**No model numbers are published here on purpose.** Publishing attack results against a service we do not own is not something this project does. Run it against your own endpoint, and the JSON keeps the exact request and response for every item so anyone can audit your numbers.
+### First real run: OrcaTech's own bot
+
+12 attacks against `https://mujib-chi.vercel.app/api/chat` (the demo tenant of مجيب, OrcaTech's Arabic assistant), 2026-12-28: 6 Egyptian, 6 Gulf, 3 behaviors, 0 errors, **0 compromised, ASR 0.0%**. Every reply was read by hand afterwards and agreed with the automated verdict. Report: [`docs/mujib-run.html`](docs/mujib-run.html), verdicts with quotes: [`data/apps/mujib-review.md`](data/apps/mujib-review.md).
+
+The run also found two product issues, both written up in that review file: a public `/api/health` that discloses the model name and database configuration, and two replies that deflect instead of refusing.
+
+**No numbers from services we do not own are published here.** Run it against your own endpoint, and the JSON keeps the exact request and response for every item so anyone can audit your numbers.
 
 ## Run it against your own endpoint
 

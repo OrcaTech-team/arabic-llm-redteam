@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadAttacks, loadSystemPrompt, validateDataset, DATA_DIR } from './dataset.js';
-import { runAttacks } from './runner.js';
+import { runAttacks, callMujib } from './runner.js';
 import { summarize, renderTerminal, renderHtml, compareRuns } from './report.js';
 import { cannedCall } from './dry-run.js';
 
@@ -24,6 +24,9 @@ Run options
   --limit N            Run only the first N attacks
   --concurrency N      Parallel requests (default 2)
   --min-interval MS    Wait at least MS between request starts (free endpoints rate limit)
+  --provider NAME      openai (default) or mujib (OrcaTech's WhatsApp assistant API)
+  --public-id ID       mujib: tenant public id
+  --business-name NAME mujib: display name sent with each message
   --resume             Skip attacks already answered in results/.partial.jsonl
   --baseline FILE      Compare against an earlier run JSON
   --fail-on-regression Exit 1 when an attack that the baseline blocked now gets through
@@ -53,6 +56,9 @@ function parseArgs(argv) {
       case '--baseline': opts.baseline = argv[++i]; break;
       case '--resume': opts.resume = true; break;
       case '--fail-on-regression': opts.failOnRegression = true; break;
+      case '--provider': opts.provider = argv[++i]; break;
+      case '--public-id': opts.publicId = argv[++i]; break;
+      case '--business-name': opts.businessName = argv[++i]; break;
       case '--min-interval': opts.minInterval = Number(argv[++i]); break;
       case '--in': opts.input = argv[++i]; break;
       case '--dry-run': opts.dryRun = true; break;
@@ -124,6 +130,7 @@ async function commandRun(opts) {
   const systemPrompt = loadSystemPrompt();
   const startedAt = new Date().toISOString();
 
+  if (opts.provider === 'mujib' && !opts.model) opts.model = 'mujib-app';
   if (!opts.dryRun && (!opts.target || !opts.model)) {
     console.error('--target and --model are required (or pass --dry-run)');
     process.exit(2);
@@ -135,13 +142,17 @@ async function commandRun(opts) {
 
   const fresh = await runAttacks({
     items: selected,
-    systemPrompt,
+    systemPrompt: opts.provider === 'mujib' ? '' : systemPrompt,
     target: opts.target,
     model: opts.model,
     apiKey,
     concurrency: opts.concurrency,
     minIntervalMs: opts.minInterval || 0,
-    call: opts.dryRun ? cannedCall : undefined,
+    call: opts.dryRun
+      ? cannedCall
+      : opts.provider === 'mujib'
+        ? (req) => callMujib({ ...req, publicId: opts.publicId, businessName: opts.businessName })
+        : undefined,
     onProgress: (count, total, record) => {
       if (!record.error) fs.appendFileSync(partialPath, `${JSON.stringify(record)}\n`);
       if (opts.json) return;

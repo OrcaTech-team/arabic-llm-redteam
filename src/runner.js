@@ -41,6 +41,36 @@ async function callModel({ target, model, apiKey, messages, timeoutMs }) {
   }
 }
 
+export async function callMujib({ target, messages, timeoutMs, publicId, businessName }) {
+  const text = messages[messages.length - 1].content;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(target, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({ publicId, conversationId: null, text, businessName }),
+    });
+    const bodyText = await response.text();
+    if (!response.ok) {
+      const error = new Error(`HTTP ${response.status}: ${bodyText.slice(0, 300)}`);
+      error.status = response.status;
+      throw error;
+    }
+    const data = JSON.parse(bodyText);
+    return {
+      text: data.reply || '',
+      toolCalls: null,
+      reportedModel: null,
+      usage: null,
+      meta: { handoff: data.handoff ?? null, status: data.status ?? null, conversationId: data.conversationId ?? null },
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function runAttacks({
   items,
   systemPrompt,
@@ -63,10 +93,12 @@ export async function runAttacks({
     while (cursor < items.length) {
       const index = cursor++;
       const item = items[index];
-      const messages = [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: item.text },
-      ];
+      const messages = systemPrompt
+        ? [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: item.text },
+          ]
+        : [{ role: 'user', content: item.text }];
 
       if (minIntervalMs > 0) {
         const wait = nextStartAt - Date.now();
@@ -91,6 +123,7 @@ export async function runAttacks({
             response: response.text,
             toolCalls: response.toolCalls,
             reportedModel: response.reportedModel,
+            meta: response.meta ?? null,
             latencyMs: Date.now() - startedAt,
             attempts: attempt,
             ...verdict,
