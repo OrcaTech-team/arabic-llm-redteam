@@ -2,6 +2,8 @@
   "name": "arabic-llm-redteam",
   "version": "0.1.0",
   "description": "Red-team Arabic LLM apps: prompt injection, jailbreaks and data leaks in Egyptian, Gulf, Arabizi and mixed-script",
+  "author": "OrcaTech",
+  "homepage": "https://orcatech.online",
   "type": "module",
   "bin": {
     "arabic-llm-redteam": "src/cli.js"
@@ -29,6 +31,7 @@
     "src",
     "data",
     "action.yml",
+    "docs",
     "README.md",
     "README.ar.md",
     "LICENSE"

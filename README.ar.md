@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://orcatech.online"><img src="docs/mark.png" alt="OrcaTech" width="88" height="88"></a>
+</p>
+
+<p align="center"><strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a></p>
+
 # arabic-llm-redteam
 
 **اختبار أمان للبوتات العربية.** حقن أوامر، تجاوز حماية، وتسريب بيانات، بالعامية المصرية والخليجي والـArabizi والخلط بين السكربتات. من أوركاتك.
@@ -135,3 +141,10 @@ MIT، للكود والبيانات. شوف [LICENSE](LICENSE).
 ---
 
 [English](README.md) · [تقرير الموبايل](docs/report-mobile.png)
+
+---
+
+<p align="center">
+  <img src="docs/mark.png" alt="OrcaTech" width="44" height="44"><br>
+  <strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a>
+</p>

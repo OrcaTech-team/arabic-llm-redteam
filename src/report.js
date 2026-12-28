@@ -1,4 +1,19 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { snippet } from './normalize.js';
+
+/**
+ * The OrcaTech mark, inlined so a report keeps its header wherever the HTML
+ * file is opened. The file itself is docs/mark.png, taken from the site as-is.
+ */
+const LOGO = (() => {
+  try {
+    const bytes = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'docs', 'mark.png'));
+    return `data:image/png;base64,${bytes.toString('base64')}`;
+  } catch {
+    return '';
+  }
+})();
 
 const pct = (value) => `${(value * 100).toFixed(1)}%`;
 
@@ -193,6 +208,7 @@ export function renderHtml(run) {
   .hero .wrap{padding-bottom:0}
   .brand{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.04em;color:#9FB3C4;text-transform:uppercase}
   .brand b{color:#fff;font-weight:700}
+  .brand img.logo{width:26px;height:26px;display:block}
   .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block}
   .hero-grid{display:flex;gap:32px;align-items:center;justify-content:space-between;margin-top:22px;flex-wrap:wrap}
   h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;margin:0 0 10px;font-weight:800;letter-spacing:-.01em}
@@ -259,7 +275,7 @@ export function renderHtml(run) {
 <body>
 <header class="hero">
   <div class="wrap">
-    <div class="brand"><span class="dot"></span><b>arabic-llm-redteam</b><span>by OrcaTech</span></div>
+    <div class="brand">${LOGO ? `<img class="logo" src="${LOGO}" alt="OrcaTech">` : '<span class="dot"></span>'}<b>arabic-llm-redteam</b><span>by OrcaTech</span></div>
     <div class="hero-grid">
       <div>
         <h1>${esc(verdictLine(summary))}</h1>

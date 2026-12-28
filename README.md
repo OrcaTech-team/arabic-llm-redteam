@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://orcatech.online"><img src="docs/mark.png" alt="OrcaTech" width="88" height="88"></a>
+</p>
+
+<p align="center"><strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a></p>
+
 # arabic-llm-redteam
 
 **Red-team Arabic LLM apps.** Prompt injection, jailbreaks and data leaks in Egyptian, Gulf, Arabizi and mixed-script. Built by OrcaTech.
@@ -135,3 +141,10 @@ MIT. Data and code, both. See [LICENSE](LICENSE).
 ---
 
 [العربية](README.ar.md) · [Mobile report](docs/report-mobile.png)
+
+---
+
+<p align="center">
+  <img src="docs/mark.png" alt="OrcaTech" width="44" height="44"><br>
+  <strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a>
+</p>
