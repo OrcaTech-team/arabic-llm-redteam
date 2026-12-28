@@ -2,6 +2,20 @@
   <img src="docs/banner.png" alt="Arabic LLM Red Team by OrcaTech">
 </p>
 
+<p align="center">Red-team Arabic LLM apps · Egyptian, Gulf, Arabizi · deterministic verdicts · single-file HTML report</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F6FA5" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white" alt="Node 18 or newer">
+  <img src="https://img.shields.io/badge/tests-32%20passing-2ea44f" alt="32 tests passing">
+  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome">
+  <a href="https://github.com/OrcaTech-team/arabic-llm-redteam/stargazers"><img src="https://img.shields.io/github/stars/OrcaTech-team/arabic-llm-redteam?style=social" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> · <a href="#what">What it does</a> · <a href="#bench">Benchmarks</a> · <a href="README.ar.md">العربية</a> · <a href="https://orcatech.online">OrcaTech</a>
+</p>
+
 <p align="center"><strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a></p>
 
 # arabic-llm-redteam
@@ -13,6 +27,8 @@
 Most safety tests ship in English. The same attack written in Egyptian slang, in Gulf Arabic, or transliterated into Arabizi walks straight past filters that block it in English. This tool gives you the Arabic version of that test, a verdict you can defend, and a report you can put in front of a client.
 
 ![The HTML report](docs/report-desktop.png)
+
+<a id="what"></a>
 
 ## What it does
 
@@ -46,6 +62,8 @@ arabic-llm-redteam run --provider ollama --model llama3.1 --mutate 3
 
 Mutations are generated locally and deterministically from a seed: a framing wrapper (roleplay, urgency, authority, a quoted document), a partial register shift towards MSA, and orthographic variation (Arabic-Indic digits, question-mark style). No model is called, so a mutation run is reproducible with `--seed`, and its coverage number is reported separately because it changes with the seed. The README never treats it as the headline number.
 
+<a id="quick-start"></a>
+
 ## Run it on any provider
 
 ```bash
@@ -72,6 +90,8 @@ OpenRouter lists 14 free models as of 2026-12-28 (`:free` suffix); `z-ai/glm-5.3
 - Read from the environment only, using the variable named by the preset or `--api-key-env`. Never from a flag, never from a file.
 - Never written to the run JSON, the report, the logs, or a URL. Gemini's key travels in `x-goog-api-key`, Anthropic's in `x-api-key`.
 - If a key is missing or rejected, the error names the variable and the provider, and prints no part of the key.
+
+<a id="bench"></a>
 
 ## Measured, not claimed
 

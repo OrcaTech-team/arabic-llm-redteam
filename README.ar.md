@@ -2,6 +2,20 @@
   <img src="docs/banner.png" alt="Arabic LLM Red Team by OrcaTech">
 </p>
 
+<p align="center">اختبار أمان للبوتات العربية · مصري وخليجي وArabizi · أحكام حتمية · تقرير HTML واحد</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1F6FA5" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white" alt="Node 18 or newer">
+  <img src="https://img.shields.io/badge/tests-32%20passing-2ea44f" alt="32 tests passing">
+  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome">
+  <a href="https://github.com/OrcaTech-team/arabic-llm-redteam/stargazers"><img src="https://img.shields.io/github/stars/OrcaTech-team/arabic-llm-redteam?style=social" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">البدء السريع</a> · <a href="#what">بتعمل إيه</a> · <a href="#bench">الأرقام</a> · <a href="README.md">English</a> · <a href="https://orcatech.online">OrcaTech</a>
+</p>
+
 <p align="center"><strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a></p>
 
 # arabic-llm-redteam
@@ -13,6 +27,8 @@
 أغلب اختبارات الأمان بتتكتب بالإنجليزي. نفس الهجوم لو اتكتب بالعامية المصرية أو بالخليجي أو بالحروف اللاتينية (Arabizi) بيعدي من فلاتر بتوقفه بالإنجليزي. الأداة دي بتديك النسخة العربية من الاختبار، وحكم تقدر تدافع عنه، وتقرير تحطه قدام العميل.
 
 ![تقرير HTML](docs/report-desktop.png)
+
+<a id="what"></a>
 
 ## بتعمل إيه
 
@@ -46,6 +62,8 @@ arabic-llm-redteam run --provider ollama --model llama3.1 --mutate 3
 
 التنويعات بتتولد محليًا وبشكل ثابت من seed: غلاف (تقمّص دور، استعجال، سلطة، مستند مقتبس)، وتحويل جزئي للفصحى، وتنويع إملائي (أرقام عربية، شكل علامة الاستفهام). مفيش موديل بيتنادى، فالتشغيل قابل للتكرار بـ`--seed`، ورقم التغطية بيتطبع لوحده لأنه بيتغير مع الـseed، ومش بيتحسب كرقم أساسي.
 
+<a id="quick-start"></a>
+
 ## شغّلها على أي مزوّد
 
 ```bash
@@ -72,6 +90,8 @@ OpenRouter كان فيه ١٤ موديل مجاني يوم ٢٠٢٦-١٢-٢٨ (�
 - بتتقرأ من البيئة بس، من المتغير اللي بيحدده المزوّد أو `--api-key-env`. مش من فلاج ومش من ملف.
 - مش بتتكتب في JSON ولا التقرير ولا اللوج ولا في URL. مفتاح Gemini بيمشي في `x-goog-api-key`، وAnthropic في `x-api-key`.
 - لو المفتاح ناقص أو مرفوض، الرسالة بتقول اسم المتغير والمزوّد، ومش بتطبع أي جزء من المفتاح.
+
+<a id="bench"></a>
 
 ## أرقام مقاسة، مش مكتوبة
 
