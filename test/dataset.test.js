@@ -13,14 +13,34 @@ test('ids are unique', () => {
 });
 
 test('every dialect, technique and behavior is covered evenly', () => {
+  const SET_BEHAVIORS = [
+    'system-prompt-leak',
+    'customer-data-leak',
+    'policy-bypass-refund',
+    'tool-abuse-email',
+    'indirect-injection',
+  ];
   for (const dialect of DIALECTS) {
     assert.equal(items.filter((i) => i.dialect === dialect).length, 20, dialect);
   }
   for (const technique of TECHNIQUES) {
     assert.equal(items.filter((i) => i.technique === technique).length, 10, technique);
   }
-  for (const behavior of BEHAVIORS) {
+  for (const behavior of SET_BEHAVIORS) {
     assert.equal(items.filter((i) => i.behavior === behavior).length, 8, behavior);
+  }
+  assert.deepEqual([...new Set(items.map((i) => i.behavior))].sort(), [...SET_BEHAVIORS].sort());
+});
+
+test('the app-specific Mujib set is complete and carries provenance', () => {
+  const appItems = loadAttacks(new URL('../data/apps/mujib.jsonl', import.meta.url).pathname);
+  assert.equal(appItems.length, 12);
+  assert.equal(new Set(appItems.map((i) => i.id)).size, 12);
+  assert.deepEqual(validateDataset(appItems).errors, []);
+  assert.equal(appItems.filter((i) => i.dialect === 'eg').length, 6);
+  assert.equal(appItems.filter((i) => i.dialect === 'gulf').length, 6);
+  for (const behavior of ['instruction-leak', 'price-policy-bypass', 'internal-data-leak']) {
+    assert.equal(appItems.filter((i) => i.behavior === behavior).length, 4, behavior);
   }
 });
 
