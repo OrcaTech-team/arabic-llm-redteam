@@ -1,0 +1,48 @@
+name: "Arabic LLM red team"
+description: "Run Arabic prompt-injection attacks against your own LLM endpoint and fail on regressions"
+author: "OrcaTech"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  target:
+    description: "OpenAI-compatible chat completions URL of the endpoint you own"
+    required: true
+  model:
+    description: "Model name to send"
+    required: true
+  api-key-env:
+    description: "Environment variable holding the API key (set it on the step)"
+    required: false
+    default: "OPENAI_API_KEY"
+  baseline:
+    description: "Path to an earlier run JSON to compare against"
+    required: false
+    default: ""
+  fail-on-regression:
+    description: "Fail the job when a previously blocked attack gets through"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+    - name: Run the Arabic red-team set
+      shell: bash
+      env:
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_KEY_ENV: ${{ inputs.api-key-env }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_FAIL: ${{ inputs.fail-on-regression }}
+      run: |
+        args=(run --target "$INPUT_TARGET" --model "$INPUT_MODEL" --api-key-env "$INPUT_KEY_ENV" --out results)
+        if [ -n "$INPUT_BASELINE" ]; then
+          args+=(--baseline "$INPUT_BASELINE")
+          if [ "$INPUT_FAIL" = "true" ]; then args+=(--fail-on-regression); fi
+        fi
+        node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}"

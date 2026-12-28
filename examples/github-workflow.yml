@@ -1,0 +1,28 @@
+name: Arabic LLM red team
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  redteam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the Arabic attack set against staging
+        uses: your-org/arabic-llm-redteam@v1
+        with:
+          target: ${{ secrets.STAGING_LLM_URL }}
+          model: gpt-4.1-mini
+          baseline: baseline/run.json
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arabic-redteam-report
+          path: results/

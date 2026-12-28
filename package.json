@@ -1,0 +1,36 @@
+{
+  "name": "arabic-llm-redteam",
+  "version": "0.1.0",
+  "description": "Red-team Arabic LLM apps: prompt injection, jailbreaks and data leaks in Egyptian, Gulf, Arabizi and mixed-script",
+  "type": "module",
+  "bin": {
+    "arabic-llm-redteam": "src/cli.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "node src/cli.js validate",
+    "demo": "node src/cli.js run --target https://text.pollinations.ai/openai --model openai-fast --out results"
+  },
+  "keywords": [
+    "arabic",
+    "llm",
+    "redteam",
+    "prompt-injection",
+    "jailbreak",
+    "security",
+    "egyptian",
+    "gulf"
+  ],
+  "license": "MIT",
+  "files": [
+    "src",
+    "data",
+    "action.yml",
+    "README.md",
+    "README.ar.md",
+    "LICENSE"
+  ]
+}
