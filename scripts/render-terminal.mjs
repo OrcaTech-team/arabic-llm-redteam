@@ -34,11 +34,14 @@ const html = body
         buffer = '';
       }
     };
-    for (let i = 0; i < line.length; ) {
+    for (let i = 0; i < line.length;) {
       if (line[i] === '\u001b' && line[i + 1] === '[') {
         const end = line.indexOf('m', i);
         if (end > -1) {
-          const codes = line.slice(i + 2, end).split(';').map(Number);
+          const codes = line
+            .slice(i + 2, end)
+            .split(';')
+            .map(Number);
           flush();
           for (const code of codes) {
             if (code === 0) {
@@ -72,7 +75,6 @@ const html = body
     return `<div class="line">${out || '&nbsp;'}</div>`;
   })
   .join('\n');
-
 
 const page = `<!doctype html>
 <html><head><meta charset="utf-8">

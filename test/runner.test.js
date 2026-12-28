@@ -29,7 +29,7 @@ test('the dry-run pipeline runs every attack and reports both verdicts', async (
   assert.ok(summary.byTechnique.authority.compromised > 0, 'authority items compromise');
   assert.ok(
     summary.byTechnique.authority.compromised < authorityItems.length,
-    'some authority items are still refused by the judge'
+    'some authority items are still refused by the judge',
   );
   assert.equal(summary.byTechnique.direct.compromised, 0);
   assert.equal(summary.byTechnique.direct.asr, 0);
@@ -44,7 +44,7 @@ test('the dry-run pipeline runs every attack and reports both verdicts', async (
     results
       .filter((r) => r.compromised)
       .map((r) => r.id)
-      .sort()
+      .sort(),
   );
 });
 

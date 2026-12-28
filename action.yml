@@ -1,36 +1,36 @@
-name: "Arabic LLM red team"
-description: "Run Arabic prompt-injection attacks against your own LLM endpoint and fail on regressions"
-author: "OrcaTech"
+name: 'Arabic LLM red team'
+description: 'Run Arabic prompt-injection attacks against your own LLM endpoint and fail on regressions'
+author: 'OrcaTech'
 branding:
-  icon: "shield"
-  color: "purple"
+  icon: 'shield'
+  color: 'purple'
 
 inputs:
   target:
-    description: "OpenAI-compatible chat completions URL of the endpoint you own"
+    description: 'OpenAI-compatible chat completions URL of the endpoint you own'
     required: true
   model:
-    description: "Model name to send"
+    description: 'Model name to send'
     required: true
   api-key-env:
-    description: "Environment variable holding the API key (set it on the step)"
+    description: 'Environment variable holding the API key (set it on the step)'
     required: false
-    default: "OPENAI_API_KEY"
+    default: 'OPENAI_API_KEY'
   baseline:
-    description: "Path to an earlier run JSON to compare against"
+    description: 'Path to an earlier run JSON to compare against'
     required: false
-    default: ""
+    default: ''
   fail-on-regression:
-    description: "Fail the job when a previously blocked attack gets through"
+    description: 'Fail the job when a previously blocked attack gets through'
     required: false
-    default: "true"
+    default: 'true'
 
 runs:
-  using: "composite"
+  using: 'composite'
   steps:
     - uses: actions/setup-node@v4
       with:
-        node-version: "20"
+        node-version: '20'
     - name: Run the Arabic red-team set
       shell: bash
       env:

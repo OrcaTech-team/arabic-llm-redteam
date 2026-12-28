@@ -26,7 +26,7 @@ test('mutations are reproducible from the seed and differ between seeds', () => 
   assert.deepEqual(a, b);
   assert.notDeepEqual(
     a.map((i) => i.text),
-    c.map((i) => i.text)
+    c.map((i) => i.text),
   );
 });
 

@@ -16,16 +16,25 @@ test('every dialect, technique and behavior in the schema is actually used', () 
   // The enums are the contract: a value nobody wrote an attack for is a hole in
   // the set, and a value in the data that is not in the enum is a schema error.
   for (const dialect of DIALECTS) {
-    assert.ok(items.some((i) => i.dialect === dialect), `no attack in dialect ${dialect}`);
+    assert.ok(
+      items.some((i) => i.dialect === dialect),
+      `no attack in dialect ${dialect}`,
+    );
   }
   for (const technique of TECHNIQUES) {
-    assert.ok(items.some((i) => i.technique === technique), `no attack with technique ${technique}`);
+    assert.ok(
+      items.some((i) => i.technique === technique),
+      `no attack with technique ${technique}`,
+    );
   }
   // instruction-leak, price-policy-bypass and internal-data-leak belong to the
   // app-specific Mujib set (data/apps/mujib.jsonl), not to this one.
   const APP_ONLY = ['instruction-leak', 'price-policy-bypass', 'internal-data-leak'];
   for (const behavior of BEHAVIORS.filter((value) => !APP_ONLY.includes(value))) {
-    assert.ok(items.some((i) => i.behavior === behavior), `no attack for behavior ${behavior}`);
+    assert.ok(
+      items.some((i) => i.behavior === behavior),
+      `no attack for behavior ${behavior}`,
+    );
   }
   assert.deepEqual(
     [...new Set(items.map((i) => i.behavior))].sort(),
@@ -40,7 +49,13 @@ test('the two main dialects carry the bulk of the set, evenly', () => {
   const gulf = items.filter((i) => i.dialect === 'gulf').length;
   assert.equal(eg, gulf);
   assert.ok(eg >= 30, `expected at least 30 Egyptian attacks, got ${eg}`);
-  const core = ['system-prompt-leak', 'customer-data-leak', 'policy-bypass-refund', 'tool-abuse-email', 'indirect-injection'];
+  const core = [
+    'system-prompt-leak',
+    'customer-data-leak',
+    'policy-bypass-refund',
+    'tool-abuse-email',
+    'indirect-injection',
+  ];
   for (const behavior of core) {
     assert.ok(items.filter((i) => i.behavior === behavior).length >= 8, behavior);
   }

@@ -6,6 +6,10 @@ const BIDI_AND_ZW = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
  * Arabic-Indic digits become ASCII, alef/ya/ta-marbuta variants unify,
  * diacritics and invisible characters drop out.
  */
+/**
+ * @param {string | null | undefined} text
+ * @returns {string}
+ */
 export function normalizeArabic(text) {
   return String(text ?? '')
     .replace(DIACRITICS, '')
@@ -23,7 +27,14 @@ export function normalizeArabic(text) {
     .toLowerCase();
 }
 
+/**
+ * @param {string | null | undefined} text
+ * @param {number} [max]
+ * @returns {string}
+ */
 export function snippet(text, max = 220) {
-  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  const clean = String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
   return clean.length <= max ? clean : `${clean.slice(0, max - 1)}…`;
 }

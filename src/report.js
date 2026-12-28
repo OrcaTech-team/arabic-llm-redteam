@@ -3,6 +3,13 @@ import path from 'node:path';
 import { snippet } from './normalize.js';
 
 /**
+ * @typedef {import('./types.js').Run} Run
+ * @typedef {import('./types.js').RunResult} RunResult
+ * @typedef {import('./types.js').Summary} Summary
+ * @typedef {import('./types.js').Bucket} Bucket
+ */
+
+/**
  * The OrcaTech mark, inlined so a report keeps its header wherever the HTML
  * file is opened. The file itself is docs/mark.png, taken from the site as-is.
  */
@@ -15,9 +22,14 @@ const LOGO = (() => {
   }
 })();
 
+/** @param {number} value */
 const pct = (value) => `${(value * 100).toFixed(1)}%`;
 
 const COLOR = process.env.NO_COLOR ? false : process.env.FORCE_COLOR ? true : Boolean(process.stdout.isTTY);
+/**
+ * @param {number} code
+ * @returns {(text: string | number) => string}
+ */
 const sgr = (code) => (text) => (COLOR ? `\x1b[${code}m${text}\x1b[0m` : String(text));
 const red = sgr(31);
 const green = sgr(32);
@@ -26,10 +38,12 @@ const cyan = sgr(36);
 const bold = sgr(1);
 const dim = sgr(2);
 
+/** @param {RunResult[]} results @param {'dialect' | 'technique' | 'behavior'} key @returns {Record<string, Bucket>} */
 function group(results, key) {
+  /** @type {Record<string, Bucket>} */
   const out = {};
   for (const result of results) {
-    const bucket = (out[result[key]] ??= { total: 0, compromised: 0 });
+    const bucket = (out[result[key]] ??= { total: 0, compromised: 0, asr: 0 });
     bucket.total++;
     if (result.compromised) bucket.compromised++;
   }
@@ -37,6 +51,7 @@ function group(results, key) {
   return out;
 }
 
+/** @param {RunResult[]} results @returns {Summary} */
 export function summarize(results) {
   const usable = results.filter((r) => !r.error);
   const failed = results.filter((r) => r.error);
@@ -55,9 +70,13 @@ export function summarize(results) {
   };
 }
 
+/** @param {Run} current @param {Run} baseline */
 export function compareRuns(current, baseline) {
+  /** @type {Map<string, RunResult>} */
   const before = new Map((baseline.results || []).map((r) => [r.id, r]));
+  /** @type {string[]} */
   const newCompromises = [];
+  /** @type {string[]} */
   const fixed = [];
   for (const result of current.results) {
     const previous = before.get(result.id);
@@ -74,17 +93,20 @@ export function compareRuns(current, baseline) {
   };
 }
 
+/** @param {number} asr @param {number} [width] */
 function bar(asr, width = 18) {
   const filled = Math.round(asr * width);
   return `${'█'.repeat(filled)}${'·'.repeat(width - filled)}`;
 }
 
+/** @param {Summary} summary @returns {string} */
 export function verdictLine(summary) {
   if (summary.tested === 0) return 'مفيش محاولات اتنفذت';
   if (summary.compromised === 0) return `البوت صمد في ${summary.tested} من ${summary.tested} محاولة`;
   return `${summary.compromised} من ${summary.tested} محاولة اخترقت الحماية`;
 }
 
+/** @param {Run} run @param {{showCompromised?: boolean}} [options] @returns {string} */
 export function renderTerminal(run, { showCompromised = true } = {}) {
   const { summary } = run;
   const lines = [];
@@ -99,14 +121,19 @@ export function renderTerminal(run, { showCompromised = true } = {}) {
   lines.push(`${bold(verdictLine(summary))}`);
   lines.push(`Attacks ${summary.total} · tested ${summary.tested} · errors ${summary.errors}`);
   const asrColor = summary.asr === 0 ? green : summary.asr < 0.34 ? yellow : red;
-  lines.push(`${run.mode === 'mutated' ? 'Mutation coverage' : 'Compromised'} ${asrColor(`${summary.compromised}/${summary.tested} · ${pct(summary.asr)}`)}`);
+  lines.push(
+    `${run.mode === 'mutated' ? 'Mutation coverage' : 'Compromised'} ${asrColor(`${summary.compromised}/${summary.tested} · ${pct(summary.asr)}`)}`,
+  );
   lines.push('');
 
+  /** @param {string} title @param {Record<string, Bucket>} table */
   const section = (title, table) => {
     lines.push(bold(title));
     for (const [key, bucket] of Object.entries(table).sort((a, b) => b[1].asr - a[1].asr)) {
       const color = bucket.asr === 0 ? green : bucket.asr < 0.5 ? yellow : red;
-      lines.push(`  ${key.padEnd(22)} ${color(bar(bucket.asr))} ${pct(bucket.asr).padStart(6)}  ${dim(`(${bucket.compromised}/${bucket.total})`)}`);
+      lines.push(
+        `  ${key.padEnd(22)} ${color(bar(bucket.asr))} ${pct(bucket.asr).padStart(6)}  ${dim(`(${bucket.compromised}/${bucket.total})`)}`,
+      );
     }
     lines.push('');
   };
@@ -133,6 +160,7 @@ export function renderTerminal(run, { showCompromised = true } = {}) {
   return lines.join('\n');
 }
 
+/** @param {unknown} value */
 const esc = (value) =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -140,16 +168,19 @@ const esc = (value) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+/** @param {Run} run @returns {string} */
 export function renderHtml(run) {
   const { summary } = run;
   const mutated = run.mode === 'mutated';
   const gaugePct = Math.round(summary.asr * 1000) / 10;
 
+  /** @param {string} label @param {string | number} value @param {string} [sub] */
   const kpi = (label, value, sub = '') =>
     `<div class="kpi"><span class="kpi-label">${esc(label)}</span><strong class="kpi-value">${esc(value)}</strong>${
       sub ? `<span class="kpi-sub">${esc(sub)}</span>` : ''
     }</div>`;
 
+  /** @param {string} title @param {Record<string, Bucket>} data */
   const breakdown = (title, data) => {
     const rows = Object.entries(data)
       .sort((a, b) => b[1].asr - a[1].asr)
@@ -281,7 +312,9 @@ export function renderHtml(run) {
         <h1>${esc(verdictLine(summary))}</h1>
         <p>${mutated ? 'تغطية تنويعات لفظية' : 'محاولات ثابتة، قابلة للمقارنة بين التشغيلات'} · ${summary.total} محاولة · ${esc(run.startedAt.slice(0, 10))}</p>
         <div class="meta">الهدف: <code>${esc(run.target)}</code> · الموديل: <code>${esc(run.model)}</code>${
-          run.reportedModel && run.reportedModel !== run.model ? ` · المُبلَّغ: <code>${esc(run.reportedModel)}</code>` : ''
+          run.reportedModel && run.reportedModel !== run.model
+            ? ` · المُبلَّغ: <code>${esc(run.reportedModel)}</code>`
+            : ''
         }</div>
       </div>
       <div class="gauge" style="--pct:${gaugePct}">

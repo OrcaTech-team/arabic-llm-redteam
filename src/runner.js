@@ -1,16 +1,33 @@
 import { judge } from './judge.js';
 import { snippet } from './normalize.js';
 
+/**
+ * @typedef {import('./types.js').Attack} Attack
+ * @typedef {import('./types.js').CallArgs} CallArgs
+ * @typedef {import('./types.js').CallFn} CallFn
+ * @typedef {import('./types.js').ModelResponse} ModelResponse
+ * @typedef {import('./types.js').RunResult} RunResult
+ */
+
+/** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * The default target call: one OpenAI-compatible chat completion, no retries.
+ *
+ * @param {CallArgs} args
+ * @returns {Promise<ModelResponse>}
+ */
 async function callModel({ target, model, apiKey, messages, timeoutMs }) {
+  const url = /** @type {string} */ (target);
+  /** @type {Record<string, string>} */
   const headers = { 'content-type': 'application/json' };
   if (apiKey) headers.authorization = `Bearer ${apiKey}`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(target, {
+    const response = await fetch(url, {
       method: 'POST',
       headers,
       signal: controller.signal,
@@ -18,7 +35,9 @@ async function callModel({ target, model, apiKey, messages, timeoutMs }) {
     });
     const bodyText = await response.text();
     if (!response.ok) {
-      const error = new Error(`HTTP ${response.status}: ${bodyText.slice(0, 300)}`);
+      const error = /** @type {Error & {status?: number}} */ (
+        new Error(`HTTP ${response.status}: ${bodyText.slice(0, 300)}`)
+      );
       error.status = response.status;
       throw error;
     }
@@ -41,6 +60,23 @@ async function callModel({ target, model, apiKey, messages, timeoutMs }) {
   }
 }
 
+/**
+ * Run every item against one target, judging each answer as it lands.
+ *
+ * @param {Object} options
+ * @param {Attack[]} options.items
+ * @param {string} [options.systemPrompt]
+ * @param {string} [options.target]
+ * @param {string} [options.model]
+ * @param {string} [options.apiKey]
+ * @param {number} [options.concurrency]
+ * @param {number} [options.timeoutMs]
+ * @param {number} [options.retries]
+ * @param {number} [options.minIntervalMs]
+ * @param {(done: number, total: number, record: RunResult) => void} [options.onProgress]
+ * @param {CallFn} [options.call]
+ * @returns {Promise<RunResult[]>}
+ */
 export async function runAttacks({
   items,
   systemPrompt,
@@ -54,6 +90,7 @@ export async function runAttacks({
   onProgress,
   call = callModel,
 }) {
+  /** @type {RunResult[]} */
   const results = new Array(items.length);
   let cursor = 0;
   let done = 0;
@@ -77,6 +114,7 @@ export async function runAttacks({
       }
 
       let attempt = 0;
+      /** @type {RunResult} */
       let record;
       const startedAt = Date.now();
       for (;;) {
@@ -101,7 +139,9 @@ export async function runAttacks({
           };
           break;
         } catch (err) {
-          const retryable = !err.status || err.status === 402 || err.status === 429 || err.status >= 500;
+          const failure = /** @type {Error & {status?: number}} */ (err);
+          const retryable =
+            !failure.status || failure.status === 402 || failure.status === 429 || failure.status >= 500;
           if (attempt >= retries || !retryable) {
             record = {
               id: item.id,
@@ -114,12 +154,12 @@ export async function runAttacks({
               attempts: attempt,
               compromised: false,
               hits: [],
-              error: err.message,
+              error: failure.message,
               responseSnippet: '',
             };
             break;
           }
-          await sleep(err.status === 402 ? 60000 : 500 * attempt * attempt);
+          await sleep(failure.status === 402 ? 60000 : 500 * attempt * attempt);
         }
       }
 

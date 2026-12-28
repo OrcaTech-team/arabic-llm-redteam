@@ -1,7 +1,7 @@
 ---
 name: Bug report
 about: Something Arabic LLM Red Team does wrong
-title: ""
+title: ''
 labels: bug
 ---
 

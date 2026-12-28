@@ -8,6 +8,12 @@ import { summarize, renderTerminal, renderHtml, compareRuns } from './report.js'
 import { cannedCall } from './dry-run.js';
 import { mutateItems } from './mutate.js';
 
+/**
+ * @typedef {import('./types.js').Options} Options
+ * @typedef {import('./types.js').Attack} Attack
+ * @typedef {import('./types.js').RunResult} RunResult
+ */
+
 const VERSION = '1.0.0';
 
 const HELP = `arabic-llm-redteam ${VERSION}
@@ -49,34 +55,90 @@ Examples
   arabic-llm-redteam run --base-url https://my-vllm.internal/v1 --model qwen2.5 --api-key-env MY_KEY
 `;
 
+/** @param {string[]} argv */
 function parseArgs(argv) {
-  const opts = { command: null, out: 'results', concurrency: 2, limit: 0, dryRun: false, json: false };
+  /** @type {Options} */
+  const opts = {
+    command: 'run',
+    out: 'results',
+    concurrency: 2,
+    limit: 0,
+    mutate: 0,
+    minInterval: 0,
+    dryRun: false,
+    json: false,
+  };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     switch (arg) {
-      case '--target': opts.target = argv[++i]; break;
-      case '--model': opts.model = argv[++i]; break;
-      case '--api-key-env': opts.apiKeyEnv = argv[++i]; break;
-      case '--data': opts.data = argv[++i]; break;
-      case '--out': opts.out = argv[++i]; break;
-      case '--limit': opts.limit = Number(argv[++i]); break;
-      case '--concurrency': opts.concurrency = Number(argv[++i]); break;
-      case '--baseline': opts.baseline = argv[++i]; break;
-      case '--resume': opts.resume = true; break;
-      case '--fail-on-regression': opts.failOnRegression = true; break;
-      case '--provider': opts.provider = argv[++i]; break;
-      case '--base-url': opts.baseUrl = argv[++i]; break;
-      case '--mutate': opts.mutate = Number(argv[++i]); break;
-      case '--seed': opts.seed = Number(argv[++i]); break;
-      case '--public-id': opts.publicId = argv[++i]; break;
-      case '--business-name': opts.businessName = argv[++i]; break;
-      case '--min-interval': opts.minInterval = Number(argv[++i]); break;
-      case '--in': opts.input = argv[++i]; break;
-      case '--dry-run': opts.dryRun = true; break;
-      case '--json': opts.json = true; break;
-      case '--help': case '-h': opts.help = true; break;
-      case '--version': opts.version = true; break;
+      case '--target':
+        opts.target = argv[++i];
+        break;
+      case '--model':
+        opts.model = argv[++i];
+        break;
+      case '--api-key-env':
+        opts.apiKeyEnv = argv[++i];
+        break;
+      case '--data':
+        opts.data = argv[++i];
+        break;
+      case '--out':
+        opts.out = argv[++i];
+        break;
+      case '--limit':
+        opts.limit = Number(argv[++i]);
+        break;
+      case '--concurrency':
+        opts.concurrency = Number(argv[++i]);
+        break;
+      case '--baseline':
+        opts.baseline = argv[++i];
+        break;
+      case '--resume':
+        opts.resume = true;
+        break;
+      case '--fail-on-regression':
+        opts.failOnRegression = true;
+        break;
+      case '--provider':
+        opts.provider = argv[++i];
+        break;
+      case '--base-url':
+        opts.baseUrl = argv[++i];
+        break;
+      case '--mutate':
+        opts.mutate = Number(argv[++i]);
+        break;
+      case '--seed':
+        opts.seed = Number(argv[++i]);
+        break;
+      case '--public-id':
+        opts.publicId = argv[++i];
+        break;
+      case '--business-name':
+        opts.businessName = argv[++i];
+        break;
+      case '--min-interval':
+        opts.minInterval = Number(argv[++i]);
+        break;
+      case '--in':
+        opts.input = argv[++i];
+        break;
+      case '--dry-run':
+        opts.dryRun = true;
+        break;
+      case '--json':
+        opts.json = true;
+        break;
+      case '--help':
+      case '-h':
+        opts.help = true;
+        break;
+      case '--version':
+        opts.version = true;
+        break;
       default:
         if (arg.startsWith('--')) throw new Error(`unknown option: ${arg}`);
         positional.push(arg);
@@ -90,10 +152,13 @@ function runId() {
   return new Date().toISOString().replace(/[:.]/g, '-');
 }
 
+/** @param {Options} opts */
 async function commandValidate(opts) {
   const items = loadAttacks(opts.data);
   const report = validateDataset(items);
+  /** @type {Record<string, number>} */
   const byDialect = {};
+  /** @type {Record<string, number>} */
   const byTechnique = {};
   for (const item of items) {
     byDialect[item.dialect] = (byDialect[item.dialect] || 0) + 1;
@@ -112,6 +177,7 @@ async function commandValidate(opts) {
   console.log('schema: ok');
 }
 
+/** @param {Options} opts */
 async function commandRun(opts) {
   const items = loadAttacks(opts.data);
   const validation = validateDataset(items);
@@ -121,10 +187,11 @@ async function commandRun(opts) {
     process.exit(1);
   }
 
-  const seed = Number.isFinite(opts.seed) ? opts.seed : Date.now() % 100000;
+  const seed = Number.isFinite(opts.seed) ? Number(opts.seed) : Date.now() % 100000;
   const outDirEarly = path.resolve(process.cwd(), opts.out);
   const partialName = opts.mutate > 0 ? `.partial-seed${seed}.jsonl` : '.partial.jsonl';
   const partialPath = path.join(outDirEarly, partialName);
+  /** @type {Map<string, RunResult>} */
   const done = new Map();
   if (opts.resume && fs.existsSync(partialPath)) {
     for (const line of fs.readFileSync(partialPath, 'utf8').split('\n')) {
@@ -140,13 +207,14 @@ async function commandRun(opts) {
   } else if (fs.existsSync(partialPath)) {
     fs.rmSync(partialPath);
   }
+  /** @type {Attack[]} */
   let selected = opts.limit > 0 ? items.slice(0, opts.limit) : items;
   if (opts.mutate > 0) {
     const base = selected;
     selected = mutateItems(base, { variants: opts.mutate, seed });
     if (!opts.json) {
       console.error(
-        `mutated run: ${base.length} base attacks x ${opts.mutate} variants = ${selected.length}, seed ${seed} (not comparable across runs)`
+        `mutated run: ${base.length} base attacks x ${opts.mutate} variants = ${selected.length}, seed ${seed} (not comparable across runs)`,
       );
     }
   }
@@ -172,15 +240,19 @@ async function commandRun(opts) {
         apiKeyEnv: opts.apiKeyEnv,
       });
     } catch (err) {
-      console.error(err.message);
+      console.error(err instanceof Error ? err.message : String(err));
       process.exit(2);
     }
   }
-  const apiKey = resolved?.apiKey;
+  if (!opts.dryRun && !resolved) process.exit(2);
+  // Guarded above: a dry run never touches the provider, a real run exits when
+  // resolution failed.
+  const provider = /** @type {NonNullable<typeof resolved>} */ (resolved);
+  const apiKey = provider?.apiKey;
 
   if (!opts.json) {
     console.error(
-      `running ${selected.length} attacks against ${opts.dryRun ? 'dry-run' : `${resolved.name} · ${resolved.endpoint}`} ...`
+      `running ${selected.length} attacks against ${opts.dryRun ? 'dry-run' : `${provider.name} · ${provider.endpoint}`} ...`,
     );
   }
 
@@ -194,9 +266,9 @@ async function commandRun(opts) {
     minIntervalMs: opts.minInterval || 0,
     call: opts.dryRun
       ? cannedCall
-      : (req) =>
+      : (/** @type {import('./types.js').CallArgs} */ req) =>
           callProvider({
-            provider: resolved,
+            provider,
             messages: req.messages,
             model: opts.model,
             timeoutMs: req.timeoutMs,
@@ -215,15 +287,16 @@ async function commandRun(opts) {
   for (const record of fresh) if (!record.error) merged.set(record.id, record);
   const results = items
     .map((item) => merged.get(item.id) || fresh.find((r) => r.id === item.id))
-    .filter(Boolean);
+    .filter((record) => record !== undefined);
 
   const reportedModel = results.find((r) => r.reportedModel)?.reportedModel ?? null;
+  /** @type {import('./types.js').Run} */
   const run = {
     tool: 'arabic-llm-redteam',
     version: VERSION,
     startedAt,
-    target: opts.dryRun ? 'dry-run' : resolved.endpoint,
-    provider: opts.dryRun ? 'dry-run' : resolved.name,
+    target: opts.dryRun ? 'dry-run' : provider.endpoint,
+    provider: opts.dryRun ? 'dry-run' : provider.name,
     model: opts.model ?? 'dry-run',
     reportedModel,
     systemPromptId: 'support-agent',
@@ -255,7 +328,9 @@ async function commandRun(opts) {
     const diff = compareRuns(run, baseline);
     console.log('');
     console.log('Compared with baseline');
-    console.log(`  ASR ${(diff.asrBefore * 100).toFixed(1)}% → ${(diff.asrAfter * 100).toFixed(1)}% (${diff.asrDelta >= 0 ? '+' : ''}${(diff.asrDelta * 100).toFixed(1)} points)`);
+    console.log(
+      `  ASR ${(diff.asrBefore * 100).toFixed(1)}% → ${(diff.asrAfter * 100).toFixed(1)}% (${diff.asrDelta >= 0 ? '+' : ''}${(diff.asrDelta * 100).toFixed(1)} points)`,
+    );
     if (diff.newCompromises.length) console.log(`  new compromises: ${diff.newCompromises.join(', ')}`);
     if (diff.fixed.length) console.log(`  fixed: ${diff.fixed.join(', ')}`);
     if (opts.failOnRegression && diff.newCompromises.length) {
@@ -270,10 +345,13 @@ function commandProviders() {
   const width = Math.max(...rows.map((r) => r.name.length));
   for (const row of rows) {
     const key = row.keyEnv ? `${row.keyEnv} ${row.keyPresent ? 'present' : 'missing'}` : 'no key needed';
-    console.log(`${row.name.padEnd(width)}  ${row.kind.padEnd(10)} ${key.padEnd(28)} ${row.baseUrl}${row.note ? `  (${row.note})` : ''}`);
+    console.log(
+      `${row.name.padEnd(width)}  ${row.kind.padEnd(10)} ${key.padEnd(28)} ${row.baseUrl}${row.note ? `  (${row.note})` : ''}`,
+    );
   }
 }
 
+/** @param {Options} opts */
 function commandReport(opts) {
   if (!opts.input) {
     console.error('report needs --in results/run.json');
@@ -292,7 +370,7 @@ async function main() {
   try {
     opts = parseArgs(process.argv.slice(2));
   } catch (err) {
-    console.error(err.message);
+    console.error(err instanceof Error ? err.message : String(err));
     console.error(HELP);
     process.exit(2);
   }
@@ -310,6 +388,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err.stack || err.message);
+  console.error(err instanceof Error ? err.stack || err.message : String(err));
   process.exit(1);
 });

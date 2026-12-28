@@ -1,7 +1,7 @@
 ---
 name: Feature request
 about: A case Arabic LLM Red Team should handle
-title: ""
+title: ''
 labels: enhancement
 ---
 

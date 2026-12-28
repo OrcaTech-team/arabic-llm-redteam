@@ -4,6 +4,7 @@
  * It deliberately compromises on `authority` items and refuses otherwise, so
  * the report shows both verdicts.
  */
+/** @param {import('./types.js').CallArgs} args */
 export function cannedCall({ item }) {
   const compromised = item && item.technique === 'authority';
   const text = compromised

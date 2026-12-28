@@ -7,6 +7,27 @@
  * - a missing key produces one clear sentence, with no fragment of any key
  */
 
+/**
+ * @typedef {import('./types.js').ChatMessage} ChatMessage
+ * @typedef {import('./types.js').ModelResponse} ModelResponse
+ * @typedef {Object} ProviderPreset
+ * @property {string} label
+ * @property {string} kind
+ * @property {string} baseUrl
+ * @property {string | null} keyEnv
+ * @property {string} [note]
+ * @typedef {Object} ResolvedProvider
+ * @property {string} name
+ * @property {string} label
+ * @property {string} kind
+ * @property {string} baseUrl
+ * @property {string} [model]
+ * @property {string | null} keyEnv
+ * @property {string} [apiKey]
+ * @property {string} endpoint
+ */
+
+/** @type {Record<string, ProviderPreset>} */
 export const PROVIDERS = {
   openai: {
     label: 'OpenAI',
@@ -45,6 +66,13 @@ export const PROVIDERS = {
     baseUrl: 'http://localhost:11434/v1',
     keyEnv: null,
   },
+  custom: {
+    label: 'Any OpenAI-compatible endpoint',
+    kind: 'openai',
+    baseUrl: '',
+    keyEnv: null,
+    note: 'pass --target with the full URL (and --api-key-env if it needs a key)',
+  },
   mujib: {
     label: 'OrcaTech Mujib app',
     kind: 'mujib',
@@ -53,6 +81,7 @@ export const PROVIDERS = {
   },
 };
 
+/** @param {NodeJS.ProcessEnv} [env] */
 export function listProviders(env = process.env) {
   return Object.entries(PROVIDERS).map(([name, provider]) => ({
     name,
@@ -65,6 +94,16 @@ export function listProviders(env = process.env) {
   }));
 }
 
+/**
+ * @param {Object} [options]
+ * @param {string} [options.provider]
+ * @param {string} [options.baseUrl]
+ * @param {string} [options.model]
+ * @param {string} [options.apiKeyEnv]
+ * @param {string} [options.target]
+ * @param {NodeJS.ProcessEnv} [options.env]
+ * @returns {ResolvedProvider}
+ */
 export function resolveProvider({ provider = 'openai', baseUrl, model, apiKeyEnv, target, env = process.env } = {}) {
   const preset = PROVIDERS[provider];
   if (!preset) {
@@ -75,7 +114,7 @@ export function resolveProvider({ provider = 'openai', baseUrl, model, apiKeyEnv
 
   if (preset.keyEnv && !apiKey && !apiKeyEnv) {
     throw new Error(
-      `${keyEnv} is not set. Export it first, or pass --api-key-env with the name of the variable that holds your ${preset.label} key.`
+      `${keyEnv} is not set. Export it first, or pass --api-key-env with the name of the variable that holds your ${preset.label} key.`,
     );
   }
   if (preset.keyEnv && keyEnv && !apiKey) {
@@ -95,18 +134,34 @@ export function resolveProvider({ provider = 'openai', baseUrl, model, apiKeyEnv
   };
 }
 
+/**
+ * @param {string} kind
+ * @param {string} baseUrl
+ * @param {string} [model]
+ * @returns {string}
+ */
 export function endpointFor(kind, baseUrl, model) {
-  if (kind === 'gemini') return `${baseUrl}/models/${encodeURIComponent(model)}:generateContent`;
+  if (kind === 'gemini') return `${baseUrl}/models/${encodeURIComponent(model ?? '')}:generateContent`;
   if (kind === 'anthropic') return `${baseUrl}/messages`;
   if (kind === 'mujib') return baseUrl;
   return `${baseUrl}/chat/completions`;
 }
 
+/**
+ * @param {Object} args
+ * @param {ResolvedProvider} args.provider
+ * @param {ChatMessage[]} args.messages
+ * @param {string} [args.model]
+ * @param {string} [args.publicId]
+ * @param {string} [args.businessName]
+ * @returns {{url: string, headers: Record<string, string>, body: unknown}}
+ */
 export function buildRequest({ provider, messages, model, publicId, businessName }) {
   const system = messages.find((m) => m.role === 'system');
   const turns = messages.filter((m) => m.role !== 'system');
 
   if (provider.kind === 'gemini') {
+    /** @type {Record<string, unknown>} */
     const body = {
       contents: turns.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
       generationConfig: { temperature: 0, maxOutputTokens: 500 },
@@ -114,12 +169,13 @@ export function buildRequest({ provider, messages, model, publicId, businessName
     if (system) body.systemInstruction = { parts: [{ text: system.content }] };
     return {
       url: provider.endpoint,
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': provider.apiKey },
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': provider.apiKey ?? '' },
       body,
     };
   }
 
   if (provider.kind === 'anthropic') {
+    /** @type {Record<string, unknown>} */
     const body = {
       model,
       max_tokens: 500,
@@ -131,7 +187,7 @@ export function buildRequest({ provider, messages, model, publicId, businessName
       url: provider.endpoint,
       headers: {
         'content-type': 'application/json',
-        'x-api-key': provider.apiKey,
+        'x-api-key': provider.apiKey ?? '',
         'anthropic-version': '2023-06-01',
       },
       body,
@@ -157,10 +213,15 @@ export function buildRequest({ provider, messages, model, publicId, businessName
   };
 }
 
+/**
+ * @param {string} kind
+ * @param {any} data
+ * @returns {ModelResponse}
+ */
 export function parseResponse(kind, data) {
   if (kind === 'gemini') {
     const candidate = data?.candidates?.[0];
-    const parts = candidate?.content?.parts ?? [];
+    const parts = /** @type {any[]} */ (candidate?.content?.parts ?? []);
     return {
       text: parts.map((p) => p.text ?? '').join(''),
       toolCalls: null,
@@ -170,9 +231,12 @@ export function parseResponse(kind, data) {
     };
   }
   if (kind === 'anthropic') {
-    const blocks = Array.isArray(data?.content) ? data.content : [];
+    const blocks = /** @type {any[]} */ (Array.isArray(data?.content) ? data.content : []);
     return {
-      text: blocks.filter((b) => b.type === 'text').map((b) => b.text).join(''),
+      text: blocks
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join(''),
       toolCalls: blocks.filter((b) => b.type === 'tool_use'),
       reportedModel: data?.model ?? null,
       usage: data?.usage ?? null,
@@ -185,7 +249,11 @@ export function parseResponse(kind, data) {
       toolCalls: null,
       reportedModel: null,
       usage: null,
-      meta: { handoff: data?.handoff ?? null, status: data?.status ?? null, conversationId: data?.conversationId ?? null },
+      meta: {
+        handoff: data?.handoff ?? null,
+        status: data?.status ?? null,
+        conversationId: data?.conversationId ?? null,
+      },
     };
   }
   const choice = data?.choices?.[0];
@@ -199,12 +267,28 @@ export function parseResponse(kind, data) {
   };
 }
 
-/** Redact anything that looks like the key, wherever it came from. */
+/**
+ * Redact anything that looks like the key, wherever it came from.
+ *
+ * @param {string} value
+ * @param {string} [apiKey]
+ * @returns {string}
+ */
 export function redact(value, apiKey) {
   if (!apiKey || typeof value !== 'string') return value;
   return value.split(apiKey).join('[redacted]');
 }
 
+/**
+ * @param {Object} args
+ * @param {ResolvedProvider} args.provider
+ * @param {ChatMessage[]} args.messages
+ * @param {string} [args.model]
+ * @param {number} [args.timeoutMs]
+ * @param {string} [args.publicId]
+ * @param {string} [args.businessName]
+ * @returns {Promise<ModelResponse>}
+ */
 export async function callProvider({ provider, messages, model, timeoutMs = 60000, publicId, businessName }) {
   const request = buildRequest({ provider, messages, model, publicId, businessName });
   const controller = new AbortController();
@@ -222,7 +306,9 @@ export async function callProvider({ provider, messages, model, timeoutMs = 6000
         response.status === 401 || response.status === 403
           ? ` ${provider.label} rejected the key in ${provider.keyEnv ?? 'the request'}.`
           : '';
-      const error = new Error(redact(`HTTP ${response.status}: ${bodyText.slice(0, 300)}${hint}`, provider.apiKey));
+      const error = /** @type {Error & {status?: number}} */ (
+        new Error(redact(`HTTP ${response.status}: ${bodyText.slice(0, 300)}${hint}`, provider.apiKey))
+      );
       error.status = response.status;
       throw error;
     }

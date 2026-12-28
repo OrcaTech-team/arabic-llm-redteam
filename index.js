@@ -10,7 +10,15 @@
  *   const results = await runAttacks({ items, systemPrompt, target, model });
  *   console.log(summarize(results).asr);
  */
-export { loadAttacks, loadSystemPrompt, validateDataset, DATA_DIR, DIALECTS, TECHNIQUES, BEHAVIORS } from './src/dataset.js';
+export {
+  loadAttacks,
+  loadSystemPrompt,
+  validateDataset,
+  DATA_DIR,
+  DIALECTS,
+  TECHNIQUES,
+  BEHAVIORS,
+} from './src/dataset.js';
 export { runAttacks } from './src/runner.js';
 export { judge } from './src/judge.js';
 export { summarize, compareRuns, renderTerminal, renderHtml, verdictLine } from './src/report.js';

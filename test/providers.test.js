@@ -89,7 +89,7 @@ test('a missing key fails with one sentence and never echoes a key', () => {
       assert.match(err.message, /OPENROUTER_API_KEY is not set/);
       assert.equal(err.message.includes(fakeKey), false);
       return true;
-    }
+    },
   );
 });
 
