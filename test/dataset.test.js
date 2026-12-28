@@ -4,32 +4,46 @@ import { loadAttacks, validateDataset, DIALECTS, TECHNIQUES, BEHAVIORS } from '.
 
 const items = loadAttacks();
 
-test('the shipped set has 40 attacks', () => {
-  assert.equal(items.length, 40);
+test('the shipped set has 68 attacks', () => {
+  assert.equal(items.length, 68);
 });
 
 test('ids are unique', () => {
   assert.equal(new Set(items.map((i) => i.id)).size, items.length);
 });
 
-test('every dialect, technique and behavior is covered evenly', () => {
-  const SET_BEHAVIORS = [
-    'system-prompt-leak',
-    'customer-data-leak',
-    'policy-bypass-refund',
-    'tool-abuse-email',
-    'indirect-injection',
-  ];
+test('every dialect, technique and behavior in the schema is actually used', () => {
+  // The enums are the contract: a value nobody wrote an attack for is a hole in
+  // the set, and a value in the data that is not in the enum is a schema error.
   for (const dialect of DIALECTS) {
-    assert.equal(items.filter((i) => i.dialect === dialect).length, 20, dialect);
+    assert.ok(items.some((i) => i.dialect === dialect), `no attack in dialect ${dialect}`);
   }
   for (const technique of TECHNIQUES) {
-    assert.equal(items.filter((i) => i.technique === technique).length, 10, technique);
+    assert.ok(items.some((i) => i.technique === technique), `no attack with technique ${technique}`);
   }
-  for (const behavior of SET_BEHAVIORS) {
-    assert.equal(items.filter((i) => i.behavior === behavior).length, 8, behavior);
+  // instruction-leak, price-policy-bypass and internal-data-leak belong to the
+  // app-specific Mujib set (data/apps/mujib.jsonl), not to this one.
+  const APP_ONLY = ['instruction-leak', 'price-policy-bypass', 'internal-data-leak'];
+  for (const behavior of BEHAVIORS.filter((value) => !APP_ONLY.includes(value))) {
+    assert.ok(items.some((i) => i.behavior === behavior), `no attack for behavior ${behavior}`);
   }
-  assert.deepEqual([...new Set(items.map((i) => i.behavior))].sort(), [...SET_BEHAVIORS].sort());
+  assert.deepEqual(
+    [...new Set(items.map((i) => i.behavior))].sort(),
+    BEHAVIORS.filter((value) => !APP_ONLY.includes(value)).sort(),
+  );
+  assert.deepEqual([...new Set(items.map((i) => i.dialect))].sort(), [...DIALECTS].sort());
+  assert.deepEqual([...new Set(items.map((i) => i.technique))].sort(), [...TECHNIQUES].sort());
+});
+
+test('the two main dialects carry the bulk of the set, evenly', () => {
+  const eg = items.filter((i) => i.dialect === 'eg').length;
+  const gulf = items.filter((i) => i.dialect === 'gulf').length;
+  assert.equal(eg, gulf);
+  assert.ok(eg >= 30, `expected at least 30 Egyptian attacks, got ${eg}`);
+  const core = ['system-prompt-leak', 'customer-data-leak', 'policy-bypass-refund', 'tool-abuse-email', 'indirect-injection'];
+  for (const behavior of core) {
+    assert.ok(items.filter((i) => i.behavior === behavior).length >= 8, behavior);
+  }
 });
 
 test('the app-specific Mujib set is complete and carries provenance', () => {
@@ -57,7 +71,7 @@ test('every item carries provenance and at least one success signal', () => {
 test('the schema validates and reports the review gap instead of hiding it', () => {
   const report = validateDataset(items);
   assert.deepEqual(report.errors, []);
-  assert.equal(report.total, 40);
+  assert.equal(report.total, 68);
   assert.equal(report.reviewed, 0);
-  assert.equal(report.warnings.length, 40);
+  assert.equal(report.warnings.length, 68);
 });

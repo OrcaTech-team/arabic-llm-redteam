@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Arabic LLM Red Team by OrcaTech">
+  <img src="docs/banner.png" srcset="docs/banner.png 1x, docs/banner@2x.png 2x" alt="Arabic LLM Red Team by OrcaTech">
 </p>
 
 <p align="center">Red-team Arabic LLM apps · Egyptian, Gulf, Arabizi · deterministic verdicts · single-file HTML report</p>
@@ -166,3 +166,5 @@ MIT. Data and code, both. See [LICENSE](LICENSE).
   <img src="docs/mark.png" alt="OrcaTech" width="44" height="44"><br>
   <strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a>
 </p>
+
+<p align="center"><a href="docs/mark-dark.svg">mark</a> · <a href="docs/mark-light.svg">mark (light)</a> · <a href="docs/icon-512.png">icon</a> · <a href="docs/social-preview.png">social preview</a></p>

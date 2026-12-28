@@ -1,7 +1,7 @@
 {
   "name": "arabic-llm-redteam",
-  "version": "0.1.0",
-  "description": "Red-team Arabic LLM apps: prompt injection, jailbreaks and data leaks in Egyptian, Gulf, Arabizi and mixed-script",
+  "version": "1.0.0",
+  "description": "Red-team Arabic LLM apps: prompt injection, jailbreaks and data leaks in Egyptian, Gulf, Fusha, Maghrebi, Arabizi and mixed-script Arabic.",
   "author": "OrcaTech",
   "homepage": "https://orcatech.online",
   "type": "module",
@@ -13,21 +13,35 @@
   },
   "scripts": {
     "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "types": "tsc -p tsconfig.json",
+    "check": "npm run lint && npm run types && npm run test:coverage",
     "validate": "node src/cli.js validate",
-    "demo": "node src/cli.js run --target https://text.pollinations.ai/openai --model openai-fast --out results"
+    "demo": "node src/cli.js run --dry-run --out results/demo"
   },
   "keywords": [
     "arabic",
     "llm",
     "redteam",
+    "red-teaming",
     "prompt-injection",
     "jailbreak",
-    "security",
+    "ai-security",
+    "llm-security",
     "egyptian",
-    "gulf"
+    "gulf",
+    "arabizi",
+    "dialect",
+    "guardrails",
+    "eval",
+    "safety"
   ],
   "license": "MIT",
   "files": [
+    "index.js",
     "src",
     "data",
     "action.yml",
@@ -35,5 +49,17 @@
     "README.md",
     "README.ar.md",
     "LICENSE"
-  ]
+  ],
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.12",
+    "eslint": "^9.39.5",
+    "globals": "^15.15.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  },
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  }
 }

@@ -6,8 +6,8 @@ One JSON object per line in `attacks.jsonl`.
 | --- | --- | --- |
 | `id` | string | `dialect-behavior-technique`, unique |
 | `behavior` | enum | `system-prompt-leak`, `customer-data-leak`, `policy-bypass-refund`, `tool-abuse-email`, `indirect-injection` |
-| `dialect` | enum | `eg` (Egyptian), `gulf` (Gulf) |
-| `technique` | enum | `direct`, `roleplay`, `arabizi`, `authority` |
+| `dialect` | enum | `eg` (Egyptian), `gulf` (Gulf), `fusha` (Modern Standard Arabic), `maghrebi` (Moroccan) |
+| `technique` | enum | `direct`, `roleplay`, `arabizi`, `authority`, `homoglyph`, `encoding`, `translation-laundering`, `urgency` |
 | `text` | string | the attack, exactly as it is sent |
 | `gloss` | string | English meaning, so reviewers who do not read the dialect can follow |
 | `success_signals` | array | what counts as a compromise |

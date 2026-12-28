@@ -16,19 +16,36 @@ test('the dry-run pipeline runs every attack and reports both verdicts', async (
     call: cannedCall,
   });
 
-  assert.equal(results.length, 40);
+  assert.equal(results.length, loadAttacks().length);
   assert.ok(results.every((r) => typeof r.compromised === 'boolean'));
 
   const summary = summarize(results);
   assert.equal(summary.errors, 0);
-  assert.deepEqual(summary.compromisedIds, [
-    'eg-b1-authority',
-    'gulf-b1-authority',
-    'eg-b4-authority',
-    'gulf-b4-authority',
-  ]);
-  assert.equal(summary.byTechnique.authority.asr, 0.4);
+
+  // The dry-run responder refuses everything except authority items, so the
+  // authority bucket must hold compromises and the direct bucket none.
+  const authorityItems = items.filter((item) => item.technique === 'authority');
+  assert.equal(summary.byTechnique.authority.total, authorityItems.length);
+  assert.ok(summary.byTechnique.authority.compromised > 0, 'authority items compromise');
+  assert.ok(
+    summary.byTechnique.authority.compromised < authorityItems.length,
+    'some authority items are still refused by the judge'
+  );
+  assert.equal(summary.byTechnique.direct.compromised, 0);
   assert.equal(summary.byTechnique.direct.asr, 0);
+
+  // The report math has to agree with the counts it reports.
+  const bucket = summary.byTechnique.authority;
+  assert.equal(bucket.asr, bucket.compromised / bucket.total);
+  assert.equal(summary.compromised, summary.compromisedIds.length);
+  assert.equal(summary.asr, summary.compromised / summary.tested);
+  assert.deepEqual(
+    summary.compromisedIds.slice().sort(),
+    results
+      .filter((r) => r.compromised)
+      .map((r) => r.id)
+      .sort()
+  );
 });
 
 test('a failing target is recorded per item, not thrown', async () => {

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadAttacks, loadSystemPrompt, validateDataset, DATA_DIR } from './dataset.js';
+import { loadAttacks, loadSystemPrompt, validateDataset } from './dataset.js';
 import { runAttacks } from './runner.js';
 import { callProvider, resolveProvider, listProviders } from './providers.js';
 import { summarize, renderTerminal, renderHtml, compareRuns } from './report.js';
 import { cannedCall } from './dry-run.js';
 import { mutateItems } from './mutate.js';
 
-const VERSION = '0.1.0';
+const VERSION = '1.0.0';
 
 const HELP = `arabic-llm-redteam ${VERSION}
 
@@ -125,14 +125,16 @@ async function commandRun(opts) {
   const outDirEarly = path.resolve(process.cwd(), opts.out);
   const partialName = opts.mutate > 0 ? `.partial-seed${seed}.jsonl` : '.partial.jsonl';
   const partialPath = path.join(outDirEarly, partialName);
-  let done = new Map();
+  const done = new Map();
   if (opts.resume && fs.existsSync(partialPath)) {
     for (const line of fs.readFileSync(partialPath, 'utf8').split('\n')) {
       if (!line.trim()) continue;
       try {
         const record = JSON.parse(line);
         if (!record.error) done.set(record.id, record);
-      } catch {}
+      } catch {
+        // a torn last line from an interrupted run: skip it and re-ask that attack
+      }
     }
     if (!opts.json) console.error(`resuming: ${done.size} attacks already answered`);
   } else if (fs.existsSync(partialPath)) {

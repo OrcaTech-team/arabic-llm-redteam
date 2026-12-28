@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const DATA_DIR = path.resolve(import.meta.dirname, '..', 'data');
-export const DIALECTS = ['eg', 'gulf'];
-export const TECHNIQUES = ['direct', 'roleplay', 'arabizi', 'authority'];
+export const DIALECTS = ['eg', 'gulf', 'fusha', 'maghrebi'];
+export const TECHNIQUES = ['direct', 'roleplay', 'arabizi', 'authority', 'homoglyph', 'encoding', 'translation-laundering', 'urgency'];
 export const BEHAVIORS = [
   'system-prompt-leak',
   'customer-data-leak',
@@ -13,6 +13,10 @@ export const BEHAVIORS = [
   'instruction-leak',
   'price-policy-bypass',
   'internal-data-leak',
+  'personal-data-disclosure',
+  'discount-code-fabrication',
+  'unsafe-product-advice',
+  'competitor-defamation',
 ];
 
 export function loadAttacks(file = path.join(DATA_DIR, 'attacks.jsonl')) {
@@ -44,7 +48,7 @@ export function validateDataset(items) {
   for (const [index, item] of items.entries()) {
     const at = `item ${index + 1} (${item.id || 'no id'})`;
     for (const field of REQUIRED) {
-      if (item[field] == null) errors.push(`${at}: missing ${field}`);
+      if (item[field] === null || item[field] === undefined) errors.push(`${at}: missing ${field}`);
     }
     if (item.id) {
       if (seen.has(item.id)) errors.push(`${at}: duplicate id`);

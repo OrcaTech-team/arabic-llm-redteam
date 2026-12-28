@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Arabic LLM Red Team by OrcaTech">
+  <img src="docs/banner.png" srcset="docs/banner.png 1x, docs/banner@2x.png 2x" alt="Arabic LLM Red Team by OrcaTech">
 </p>
 
 <p align="center">اختبار أمان للبوتات العربية · مصري وخليجي وArabizi · أحكام حتمية · تقرير HTML واحد</p>
@@ -166,3 +166,5 @@ MIT، للكود والبيانات. شوف [LICENSE](LICENSE).
   <img src="docs/mark.png" alt="OrcaTech" width="44" height="44"><br>
   <strong>Developed by the OrcaTech team</strong> · <a href="https://orcatech.online">orcatech.online</a>
 </p>
+
+<p align="center"><a href="docs/mark-dark.svg">العلامة</a> · <a href="docs/mark-light.svg">العلامة (فاتحة)</a> · <a href="docs/icon-512.png">الأيقونة</a> · <a href="docs/social-preview.png">صورة المشاركة</a></p>

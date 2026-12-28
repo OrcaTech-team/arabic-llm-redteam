@@ -7,7 +7,7 @@ const items = loadAttacks();
 
 test('mutations keep the base signals and point back to the base item', () => {
   const mutated = mutateItems(items, { variants: 2, seed: 11 });
-  assert.equal(mutated.length, 80);
+  assert.equal(mutated.length, items.length * 2);
   for (const item of mutated) {
     const base = items.find((b) => b.id === item.base_id);
     assert.ok(base, `${item.id} has a base`);

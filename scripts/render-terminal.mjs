@@ -73,8 +73,6 @@ const html = body
   })
   .join('\n');
 
-const lineCount = html.split('\n').length;
-const height = Math.min(1200, Math.round(lineCount * 22.1) + 110);
 
 const page = `<!doctype html>
 <html><head><meta charset="utf-8">
