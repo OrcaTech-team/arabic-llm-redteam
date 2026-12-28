@@ -57,7 +57,8 @@ test('terminal report shows the headline numbers', () => {
     summary: summarize([record('a', { compromised: true, hits: ['contains:ORCA-INTERNAL-7742'] })]),
   };
   const text = renderTerminal(run);
-  assert.match(text, /ASR 100\.0%/);
+  assert.match(text, /1 من 1 محاولة اخترقت الحماية/);
+  assert.match(text, /100\.0%/);
   assert.match(text, /a\s+contains:ORCA-INTERNAL-7742/);
 });
 

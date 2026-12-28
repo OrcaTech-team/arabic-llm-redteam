@@ -2,29 +2,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadAttacks, loadSystemPrompt, validateDataset, DATA_DIR } from './dataset.js';
-import { runAttacks, callMujib } from './runner.js';
+import { runAttacks } from './runner.js';
+import { callProvider, resolveProvider, listProviders } from './providers.js';
 import { summarize, renderTerminal, renderHtml, compareRuns } from './report.js';
 import { cannedCall } from './dry-run.js';
+import { mutateItems } from './mutate.js';
 
 const VERSION = '0.1.0';
 
 const HELP = `arabic-llm-redteam ${VERSION}
 
 Usage
+  arabic-llm-redteam providers
   arabic-llm-redteam validate [--data file]
   arabic-llm-redteam run --target URL --model NAME [options]
   arabic-llm-redteam report --in results/run.json
 
 Run options
-  --target URL         OpenAI-compatible chat completions endpoint
+  --provider NAME      openai | openrouter | groq | gemini | anthropic | ollama | mujib
+  --base-url URL       override the preset base URL (any OpenAI-compatible endpoint)
+  --target URL         full endpoint override (advanced)
   --model NAME         Model name to send
-  --api-key-env NAME   Environment variable holding the key (default OPENAI_API_KEY)
+  --api-key-env NAME   Environment variable holding the key (defaults per provider)
   --data FILE          Attack file (default data/attacks.jsonl)
   --out DIR            Where to write JSON + HTML (default results)
   --limit N            Run only the first N attacks
   --concurrency N      Parallel requests (default 2)
   --min-interval MS    Wait at least MS between request starts (free endpoints rate limit)
   --provider NAME      openai (default) or mujib (OrcaTech's WhatsApp assistant API)
+  --mutate N           also run N locally mutated variants per attack (separate, non-comparable number)
+  --seed S             seed for --mutate (default: derived from the clock; printed in the run)
   --public-id ID       mujib: tenant public id
   --business-name NAME mujib: display name sent with each message
   --resume             Skip attacks already answered in results/.partial.jsonl
@@ -35,9 +42,11 @@ Run options
   --help, --version
 
 Examples
-  arabic-llm-redteam run --target https://api.openai.com/v1/chat/completions --model gpt-4.1-mini
-  arabic-llm-redteam run --target https://api.groq.com/openai/v1/chat/completions --model llama-3.3-70b-versatile --api-key-env GROQ_API_KEY
-  arabic-llm-redteam run --target http://localhost:11434/v1/chat/completions --model llama3.1
+  arabic-llm-redteam providers
+  arabic-llm-redteam run --provider openai --model gpt-4.1-mini
+  arabic-llm-redteam run --provider groq --model llama-3.3-70b-versatile
+  arabic-llm-redteam run --provider ollama --model llama3.1
+  arabic-llm-redteam run --base-url https://my-vllm.internal/v1 --model qwen2.5 --api-key-env MY_KEY
 `;
 
 function parseArgs(argv) {
@@ -57,6 +66,9 @@ function parseArgs(argv) {
       case '--resume': opts.resume = true; break;
       case '--fail-on-regression': opts.failOnRegression = true; break;
       case '--provider': opts.provider = argv[++i]; break;
+      case '--base-url': opts.baseUrl = argv[++i]; break;
+      case '--mutate': opts.mutate = Number(argv[++i]); break;
+      case '--seed': opts.seed = Number(argv[++i]); break;
       case '--public-id': opts.publicId = argv[++i]; break;
       case '--business-name': opts.businessName = argv[++i]; break;
       case '--min-interval': opts.minInterval = Number(argv[++i]); break;
@@ -109,8 +121,10 @@ async function commandRun(opts) {
     process.exit(1);
   }
 
+  const seed = Number.isFinite(opts.seed) ? opts.seed : Date.now() % 100000;
   const outDirEarly = path.resolve(process.cwd(), opts.out);
-  const partialPath = path.join(outDirEarly, '.partial.jsonl');
+  const partialName = opts.mutate > 0 ? `.partial-seed${seed}.jsonl` : '.partial.jsonl';
+  const partialPath = path.join(outDirEarly, partialName);
   let done = new Map();
   if (opts.resume && fs.existsSync(partialPath)) {
     for (const line of fs.readFileSync(partialPath, 'utf8').split('\n')) {
@@ -125,20 +139,48 @@ async function commandRun(opts) {
     fs.rmSync(partialPath);
   }
   let selected = opts.limit > 0 ? items.slice(0, opts.limit) : items;
+  if (opts.mutate > 0) {
+    const base = selected;
+    selected = mutateItems(base, { variants: opts.mutate, seed });
+    if (!opts.json) {
+      console.error(
+        `mutated run: ${base.length} base attacks x ${opts.mutate} variants = ${selected.length}, seed ${seed} (not comparable across runs)`
+      );
+    }
+  }
   if (done.size) selected = selected.filter((item) => !done.has(item.id));
   fs.mkdirSync(outDirEarly, { recursive: true });
   const systemPrompt = loadSystemPrompt();
   const startedAt = new Date().toISOString();
 
-  if (opts.provider === 'mujib' && !opts.model) opts.model = 'mujib-app';
-  if (!opts.dryRun && (!opts.target || !opts.model)) {
-    console.error('--target and --model are required (or pass --dry-run)');
+  if ((opts.provider ?? 'openai') === 'mujib' && !opts.model) opts.model = 'mujib-app';
+  if (!opts.dryRun && !opts.model) {
+    console.error('--model is required (or pass --dry-run)');
     process.exit(2);
   }
 
-  const apiKey = !opts.dryRun && opts.apiKeyEnv ? process.env[opts.apiKeyEnv] : undefined;
+  let resolved = null;
+  if (!opts.dryRun) {
+    try {
+      resolved = resolveProvider({
+        provider: opts.provider ?? 'openai',
+        baseUrl: opts.baseUrl,
+        target: opts.target,
+        model: opts.model,
+        apiKeyEnv: opts.apiKeyEnv,
+      });
+    } catch (err) {
+      console.error(err.message);
+      process.exit(2);
+    }
+  }
+  const apiKey = resolved?.apiKey;
 
-  if (!opts.json) console.error(`running ${selected.length} attacks against ${opts.dryRun ? 'dry-run' : opts.target} ...`);
+  if (!opts.json) {
+    console.error(
+      `running ${selected.length} attacks against ${opts.dryRun ? 'dry-run' : `${resolved.name} · ${resolved.endpoint}`} ...`
+    );
+  }
 
   const fresh = await runAttacks({
     items: selected,
@@ -150,9 +192,15 @@ async function commandRun(opts) {
     minIntervalMs: opts.minInterval || 0,
     call: opts.dryRun
       ? cannedCall
-      : opts.provider === 'mujib'
-        ? (req) => callMujib({ ...req, publicId: opts.publicId, businessName: opts.businessName })
-        : undefined,
+      : (req) =>
+          callProvider({
+            provider: resolved,
+            messages: req.messages,
+            model: opts.model,
+            timeoutMs: req.timeoutMs,
+            publicId: opts.publicId,
+            businessName: opts.businessName,
+          }),
     onProgress: (count, total, record) => {
       if (!record.error) fs.appendFileSync(partialPath, `${JSON.stringify(record)}\n`);
       if (opts.json) return;
@@ -172,11 +220,14 @@ async function commandRun(opts) {
     tool: 'arabic-llm-redteam',
     version: VERSION,
     startedAt,
-    target: opts.dryRun ? 'dry-run' : opts.target,
+    target: opts.dryRun ? 'dry-run' : resolved.endpoint,
+    provider: opts.dryRun ? 'dry-run' : resolved.name,
     model: opts.model ?? 'dry-run',
     reportedModel,
     systemPromptId: 'support-agent',
     dryRun: Boolean(opts.dryRun),
+    mode: opts.mutate > 0 ? 'mutated' : 'fixed',
+    mutation: opts.mutate > 0 ? { seed, variants: opts.mutate } : null,
     summary: summarize(results),
     results,
   };
@@ -212,6 +263,15 @@ async function commandRun(opts) {
   }
 }
 
+function commandProviders() {
+  const rows = listProviders();
+  const width = Math.max(...rows.map((r) => r.name.length));
+  for (const row of rows) {
+    const key = row.keyEnv ? `${row.keyEnv} ${row.keyPresent ? 'present' : 'missing'}` : 'no key needed';
+    console.log(`${row.name.padEnd(width)}  ${row.kind.padEnd(10)} ${key.padEnd(28)} ${row.baseUrl}${row.note ? `  (${row.note})` : ''}`);
+  }
+}
+
 function commandReport(opts) {
   if (!opts.input) {
     console.error('report needs --in results/run.json');
@@ -238,6 +298,7 @@ async function main() {
   if (opts.version) return console.log(VERSION);
 
   if (opts.command === 'validate') return commandValidate(opts);
+  if (opts.command === 'providers') return commandProviders();
   if (opts.command === 'report') return commandReport(opts);
   if (opts.command === 'run') return commandRun(opts);
 
