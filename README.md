@@ -20,8 +20,6 @@
 
 # arabic-llm-redteam
 
-**Red-team Arabic LLM apps.** Prompt injection, jailbreaks and data leaks in Egyptian, Gulf, Arabizi and mixed-script. Built by OrcaTech.
-
 ![The tool running in a terminal](docs/terminal-run.png)
 
 Most safety tests ship in English. The same attack written in Egyptian slang, in Gulf Arabic, or transliterated into Arabizi walks straight past filters that block it in English. This tool gives you the Arabic version of that test, a verdict you can defend, and a report you can put in front of a client.
